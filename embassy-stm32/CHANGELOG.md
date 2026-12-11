@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <!-- next-header -->
 ## Unreleased - ReleaseDate
 
+WDG:
+- feat: stm32/wwdg: `WindowWatchdog::enable_early_wakeup_interrupt` enables the early wakeup interrupt (EWI), which fires one counter period before the reset; `clear_early_wakeup_flag` and `is_early_wakeup_flag_set` handle its flag from the application's WWDG interrupt handler.
+
 VREFBUF:
 - feat: stm32/vrefbuf g0x1: enable the VREFBUF clock. On G0x1, including G0B1, it is `SYSCFGEN` in `RCC_APBENR2`, shared with SYSCFG and COMP (RM0444 5.4.16). Without it `VoltageReferenceBuffer::new` never sees `VRR` and waits forever.
 
