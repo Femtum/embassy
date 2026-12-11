@@ -223,12 +223,14 @@ impl<'d, T: WwdgInstance> WindowWatchdog<'d, T> {
     /// The application provides the handler of the WWDG interrupt and enables it
     /// in the NVIC. The handler calls [`clear_early_wakeup_flag`](Self::clear_early_wakeup_flag),
     /// otherwise the interrupt fires again as soon as it returns. Petting the
-    /// watchdog from the handler cancels the reset.
+    /// watchdog from the handler cancels the reset, as long as the counter is in
+    /// the open window (at or below the window value).
     ///
-    /// A flag left set while the interrupt was disabled is cleared first, so the
-    /// interrupt only fires for a counter that reaches 0x40 from now on.
+    /// The flag is set whenever the counter reaches 0x40, even while the interrupt
+    /// is disabled, so a flag set earlier makes the interrupt fire as soon as it is
+    /// enabled. Call [`clear_early_wakeup_flag`](Self::clear_early_wakeup_flag) first
+    /// if that event is no longer wanted.
     pub fn enable_early_wakeup_interrupt(&mut self) {
-        Self::clear_early_wakeup_flag();
         T::regs().cfr().modify(|cfr| cfr.set_ewi(true));
     }
 
