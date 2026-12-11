@@ -213,6 +213,41 @@ impl<'d, T: WwdgInstance> WindowWatchdog<'d, T> {
             cr.set_wdga(true);
         });
     }
+
+    /// Enables the early wakeup interrupt (EWI).
+    ///
+    /// The WWDG interrupt then fires when the counter reaches 0x40, one counter
+    /// period before the reset, for example to save state or to put outputs in a
+    /// safe state. Only a reset clears it.
+    ///
+    /// The application provides the handler of the WWDG interrupt and enables it
+    /// in the NVIC. The handler calls [`clear_early_wakeup_flag`](Self::clear_early_wakeup_flag),
+    /// otherwise the interrupt fires again as soon as it returns. Petting the
+    /// watchdog from the handler cancels the reset, as long as the counter is in
+    /// the open window (at or below the window value).
+    ///
+    /// The flag is set whenever the counter reaches 0x40, even while the interrupt
+    /// is disabled, so a flag set earlier makes the interrupt fire as soon as it is
+    /// enabled. Call [`clear_early_wakeup_flag`](Self::clear_early_wakeup_flag) first
+    /// if that event is no longer wanted.
+    pub fn enable_early_wakeup_interrupt(&mut self) {
+        T::regs().cfr().modify(|cfr| cfr.set_ewi(true));
+    }
+
+    /// Returns `true` when the counter has reached 0x40 since the flag was last cleared.
+    pub fn is_early_wakeup_flag_set() -> bool {
+        T::regs().sr().read().ewif()
+    }
+
+    /// Clears the early wakeup flag. Call it from the WWDG interrupt handler.
+    ///
+    /// The flag is read back so that the write has reached the peripheral before
+    /// the handler returns; otherwise a buffered write lets the interrupt fire again.
+    pub fn clear_early_wakeup_flag() {
+        let regs = T::regs();
+        regs.sr().write(|sr| sr.set_ewif(false));
+        let _ = regs.sr().read();
+    }
 }
 
 #[cfg(wwdg)]
